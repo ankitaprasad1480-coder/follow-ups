@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Invoice Follow-ups</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--ink:#1d2230;--muted:#667085;--line:#e3e6ec;--blue:#2451c7;--blue-soft:#e9effc;--green:#1d7a46;--green-soft:#e8f6ee;--amber:#8a5a00;--amber-soft:#fff5dc;--red:#b42318;--red-soft:#fdecec}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+.hidden{display:none!important}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+header{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+header .wrap{display:flex;align-items:center;gap:14px;min-height:60px;flex-wrap:wrap}
+.logo{font-weight:700;font-size:17px;margin-right:8px}
+nav{display:flex;gap:4px}
+nav button{border:0;background:none;padding:8px 12px;border-radius:8px;cursor:pointer;color:var(--muted)}
+nav button.on{background:var(--blue-soft);color:var(--blue);font-weight:600}
+.spacer{flex:1}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 14px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:#c5cad3}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.green{background:var(--green);border-color:var(--green);color:#fff}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.btn.sm{padding:5px 10px;font-size:13px}
+.btn:disabled{opacity:.55;cursor:default}
+.input{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff;width:100%}
+textarea.input{min-height:260px;resize:vertical;line-height:1.5}
+.masked{-webkit-text-security:disc}
+main{padding:20px 0 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+.banner{border-radius:12px;padding:14px 18px;margin-bottom:16px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;border:2px solid}
+.banner .txt{flex:1;min-width:240px}
+.banner.test{background:var(--amber-soft);border-color:#e0b252;color:#5c3d00}
+.banner.live{background:var(--green-soft);border-color:#7cc49b;color:#0f4d2b}
+.banner.warn{background:var(--red-soft);border-color:#e7a29c;color:#7a1410}
+.banner b.big{font-size:17px;display:block}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.stat .n{font-size:26px;font-weight:700}
+.stat .l{color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.03em}
+.stat .s{color:var(--muted);font-size:13px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.toolbar .input{max-width:300px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;cursor:pointer;font-size:14px}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#fff}
+table.list{border-collapse:collapse;width:100%;min-width:900px}
+table.list th{text-align:left;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;padding:10px;border-bottom:1px solid var(--line);background:#fafbfc}
+table.list td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top;font-size:14px}
+table.list tr:last-child td{border-bottom:0}
+.muted{color:var(--muted)}
+.small{font-size:12.5px}
+.emails{font-size:13px;color:#3b4252;word-break:break-all;max-width:260px}
+.tag{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.t-Gentle{background:#e7f6ec;color:#1d7a46}.t-Polite{background:#e8effd;color:#2451c7}.t-Firm{background:#fff1e0;color:#9a5b00}.t-Urgent{background:#fde9e4;color:#b4401a}.t-Final{background:#fbe4e4;color:#a11d1d}
+.st{font-size:13px;font-weight:600}
+.st.due{color:var(--blue)}.st.waiting{color:var(--muted)}.st.fix{color:var(--red)}.st.paid{color:var(--green)}.st.notdue{color:var(--muted)}
+.right{text-align:right}
+.actions{display:flex;gap:6px;justify-content:flex-end}
+.empty{padding:30px;text-align:center;color:var(--muted)}
+.bulk{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--blue-soft);border-radius:10px;padding:10px 14px;margin-bottom:12px}
+.bulk select{max-width:300px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media (max-width:900px){.grid2{grid-template-columns:1fr}}
+label.f{display:block;font-weight:600;font-size:13px;margin:12px 0 5px}
+.ph{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.ph button{border:1px solid var(--line);background:#f7f8fa;border-radius:6px;padding:2px 7px;font:12px ui-monospace,Menlo,monospace;cursor:pointer}
+.prevsub{background:#f3f4f6;border-radius:8px;padding:8px 10px;font-size:14px;margin-bottom:8px}
+.mailbox{border:1px solid var(--line);border-radius:8px;background:#fff;padding:14px;max-height:520px;overflow:auto}
+.note{font-size:13px;color:#6b4e00;background:var(--amber-soft);border-radius:8px;padding:6px 10px;margin-top:8px}
+.drafts{display:grid;grid-template-columns:360px minmax(0,1fr);gap:18px}
+@media (max-width:900px){.drafts{grid-template-columns:1fr}}
+.dlist button{display:block;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 10px;margin-bottom:6px;cursor:pointer}
+.dlist button.on{border-color:var(--blue);background:var(--blue-soft)}
+.tonemap td{padding:4px 6px;font-size:14px;white-space:nowrap}
+.tonemap select{min-width:170px}
+.modal-bg{position:fixed;inset:0;background:rgba(20,24,35,.45);display:flex;align-items:flex-start;justify-content:center;padding:30px 16px;z-index:20;overflow:auto}
+.modal{background:#fff;border-radius:14px;width:100%;max-width:1100px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.modal.small{max-width:520px}
+.modal .hd{display:flex;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line)}
+.modal .hd h3{margin:0;font-size:17px;flex:1}
+.modal .bd{padding:16px 18px}
+.modal .ft{display:flex;gap:10px;justify-content:flex-end;padding:12px 18px;border-top:1px solid var(--line)}
+.x{border:0;background:none;font-size:22px;cursor:pointer;color:var(--muted)}
+.toasts{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:30;max-width:420px}
+.toast{background:#1d2230;color:#fff;border-radius:10px;padding:10px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+.toast.err{background:#9b1c13}.toast.ok{background:#17663b}
+.setup{max-width:620px;margin:40px auto}
+.setup h1{font-size:22px;margin:0 0 6px}
+.errbox{background:var(--red-soft);color:#7a1410;border-radius:8px;padding:10px 12px;margin:12px 0;font-size:14px}
+ol.steps{padding-left:20px;margin:8px 0;font-size:14px}
+ol.steps li{margin-bottom:4px}
+.progress{height:10px;background:#eceef2;border-radius:99px;overflow:hidden;margin:10px 0}
+.progress div{height:100%;background:var(--blue);width:0;transition:width .2s}
+code{background:#f1f2f5;border-radius:4px;padding:1px 5px;font-size:13px}
+</style>
+</head>
+<body>
+
+<!-- ============================== SETUP ============================== -->
+<div id="setup" class="wrap hidden">
+  <div class="setup card">
+    <h1>Invoice Follow-ups</h1>
+    <p class="muted">Connect this page to your Google Sheet. The connection is saved only in this browser.</p>
+    <div id="setupErr" class="errbox hidden"></div>
+    <label class="f" for="cUrl">Web App URL</label>
+    <input id="cUrl" class="input" name="dm-webapp-address" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore>
+    <label class="f" for="cKey">Access key</label>
+    <input id="cKey" class="input masked" name="dm-access-code" placeholder="From the sheet: Invoice Follow-ups → Show web app access key" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore>
+    <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">
+      <button class="btn primary" id="cGo">Connect</button>
+      <button class="btn" id="cDemo">Try with sample data</button>
+    </div>
+    <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
+    <b>Where to find these</b>
+    <ol class="steps">
+      <li>Open the Google Sheet (signed in as finance@mydigimenu.com) → <b>Extensions → Apps Script</b>.</li>
+      <li>Paste <code>Code.gs</code> from the zip, save, then <b>Deploy → New deployment → Web app</b>, Execute as <b>Me</b>, access <b>Anyone</b> → <b>Deploy</b>. Copy the URL ending in <code>/exec</code>.</li>
+      <li>Back in the sheet, reload it, then <b>Invoice Follow-ups → Show web app access key</b>.</li>
+    </ol>
+  </div>
+</div>
+
+<!-- ============================== APP ============================== -->
+<div id="app" class="hidden">
+  <header><div class="wrap">
+    <span class="logo">Invoice Follow-ups</span>
+    <nav>
+      <button data-view="invoices" class="on">Invoices</button>
+      <button data-view="drafts">Message drafts</button>
+      <button data-view="settings">Settings</button>
+    </nav>
+    <span class="spacer"></span>
+    <span class="muted small" id="hdrInfo"></span>
+    <button class="btn sm" id="refresh">↻ Refresh</button>
+  </div></header>
+
+  <main class="wrap">
+    <div id="notices"></div>
+    <div id="modeBanner"></div>
+
+    <!-- Invoices -->
+    <section id="v-invoices">
+      <div class="stats" id="stats"></div>
+      <div class="toolbar">
+        <input id="q" type="search" class="input" name="dm-filter-text" placeholder="Search invoice, client or email" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore>
+        <span class="spacer"></span>
+        <button class="btn primary" id="sendAll">Send all due</button>
+      </div>
+      <div class="chips" id="chips"></div>
+      <div class="bulk hidden" id="bulk">
+        <b id="bulkN"></b>
+        <select class="input" id="bulkDraft"></select>
+        <button class="btn primary" id="bulkSend">Send to selected</button>
+        <button class="btn" id="bulkClear">Clear selection</button>
+      </div>
+      <div class="tablewrap">
+        <table class="list">
+          <thead><tr>
+            <th style="width:30px"><input type="checkbox" id="selAll" title="Select all shown that can be sent"></th>
+            <th>Invoice</th><th>Client</th><th>Client emails</th><th>Overdue</th><th class="right">Balance due</th><th>Follow-ups</th><th>Status</th><th class="right">Actions</th>
+          </tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div class="empty hidden" id="empty"></div>
+      </div>
+      <p class="muted small" id="foot"></p>
+    </section>
+
+    <!-- Drafts -->
+    <section id="v-drafts" class="hidden">
+      <div class="drafts">
+        <div>
+          <div class="card">
+            <b>Draft used automatically for each tone</b>
+            <p class="muted small" style="margin:4px 0 8px">Used by <b>Send all due</b> and when you choose "Automatic". You can still pick any draft or write your own when sending.</p>
+            <table class="tonemap" id="toneMap"></table>
+          </div>
+          <div class="card">
+            <b>Your drafts</b>
+            <div class="dlist" id="dList" style="margin-top:8px"></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+              <button class="btn sm" id="dNew">+ New draft</button>
+              <button class="btn sm" id="dReset">Restore default drafts</button>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <b style="flex:1">Edit draft</b>
+            <button class="btn sm" id="dDup">Duplicate</button>
+            <button class="btn sm" id="dDel">Delete</button>
+            <button class="btn primary sm" id="dSave">Save drafts</button>
+          </div>
+          <div class="grid2">
+            <div>
+              <label class="f" for="dName">Draft name</label><input id="dName" class="input">
+              <label class="f" for="dSub">Subject</label><input id="dSub" class="input">
+              <label class="f" for="dBody">Message</label><textarea id="dBody" class="input"></textarea>
+              <div class="ph" id="dPh"></div>
+              <div class="note hidden" id="dWarn"></div>
+              <p class="muted small">Click a placeholder to insert it. It's filled in for each invoice. Leave a blank line between paragraphs; <code>**text**</code> is bold. Your Gmail signature is added automatically.</p>
+            </div>
+            <div>
+              <label class="f" for="dInv">Preview with invoice</label><select id="dInv" class="input"></select>
+              <div style="margin-top:8px" class="prevsub" id="dPrevSub"></div>
+              <div id="dPrev"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Settings -->
+    <section id="v-settings" class="hidden">
+      <div class="card" style="max-width:720px">
+        <b>Settings</b>
+        <label class="f" for="sTest">Test email address (in test mode every email goes only here)</label>
+        <input id="sTest" class="input">
+        <label class="f" for="sName">Sender name shown to clients</label>
+        <input id="sName" class="input">
+        <label style="display:flex;gap:8px;align-items:center;margin-top:14px"><input type="checkbox" id="sOnlyY"> Only email invoices marked <b>Y</b> in "Send Follow-up? (Y/N)"</label>
+        <div style="margin-top:16px"><button class="btn primary" id="sSave">Save settings</button></div>
+      </div>
+      <div class="card" style="max-width:720px">
+        <b>When reminders are sent</b>
+        <table class="tonemap" style="margin-top:8px">
+          <tr><td><span class="tag t-Gentle">Gentle</span></td><td>1–7 days overdue</td><td class="muted">repeats every 7 days</td></tr>
+          <tr><td><span class="tag t-Polite">Polite</span></td><td>8–15 days</td><td class="muted">every 7 days</td></tr>
+          <tr><td><span class="tag t-Firm">Firm</span></td><td>16–30 days</td><td class="muted">every 5 days</td></tr>
+          <tr><td><span class="tag t-Urgent">Urgent</span></td><td>31–60 days</td><td class="muted">every 4 days</td></tr>
+          <tr><td><span class="tag t-Final">Final</span></td><td>61+ days</td><td class="muted">every 3 days</td></tr>
+        </table>
+        <p class="muted small">Invoices with Balance Due 0 (paid), 0 days overdue, or no valid email are never emailed.</p>
+      </div>
+      <div class="card" style="max-width:720px">
+        <b>Connection</b>
+        <p class="muted small" id="connInfo"></p>
+        <button class="btn red" id="disconnect">Disconnect this browser</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script>
+'use strict';
+// ====================================================================== config
+const API_VERSION = 'simple-1';
+const STORE = 'dmFollowups.simple1';
+const BATCH = 8;                                     // emails per request
+const TONES = [
+  { name: 'Gentle', from: 1, to: 7, gap: 7 },
+  { name: 'Polite', from: 8, to: 15, gap: 7 },
+  { name: 'Firm', from: 16, to: 30, gap: 5 },
+  { name: 'Urgent', from: 31, to: 60, gap: 4 },
+  { name: 'Final', from: 61, to: Infinity, gap: 3 },
+];
+const DEFAULT_DRAFTS = [
+  { name: 'Friendly reminder', tone: 'Gentle', subject: 'Friendly Reminder: Invoice {invoiceNo} - {client}',
+    body: 'Dear {name},\n\nI hope you are doing well. This is a friendly reminder that invoice **{invoiceNo}** for {client} was due on {dueDate}.\n\n{details}\n\n{payment}\n\nIf the payment has already been made, please ignore this email, or share the payment reference so we can update our records.\n\nThank you!' },
+  { name: 'Polite reminder', tone: 'Polite', subject: 'Payment Reminder: Invoice {invoiceNo} - {client}',
+    body: 'Dear {name},\n\nI hope this email finds you well. Our records show that invoice **{invoiceNo}** for {client} is still open, {days} days after the due date.\n\n{details}\n\n{payment}\n\nCould you please let us know when we can expect the payment? If there is any question about the invoice, just reply to this email and we will be happy to help.\n\nThank you for your support.' },
+  { name: 'Follow-up', tone: 'Firm', subject: 'Follow-up: Invoice {invoiceNo} - {client}',
+    body: 'Dear {name},\n\nI am following up on invoice **{invoiceNo}** for {client}, which is now {days} days past its due date of {dueDate}.\n\n{details}\n\n{payment}\n\nWe would be grateful if you could arrange the payment at your earliest convenience, or share an expected payment date. If the payment is already on its way, please send us the reference.\n\nThank you.' },
+  { name: 'Kind request for payment', tone: 'Urgent', subject: 'Payment Pending: Invoice {invoiceNo} - {client}',
+    body: 'Dear {name},\n\nWe noticed that invoice **{invoiceNo}** for {client} is still unpaid, {days} days after the due date. We may have missed your earlier reply, so we wanted to reach out again.\n\n{details}\n\n{payment}\n\nWe would really appreciate it if the payment could be processed in the coming days. If something is holding it up, please let us know and we will gladly help sort it out.\n\nThank you for your cooperation.' },
+  { name: 'Final reminder (polite)', tone: 'Final', subject: 'Final Reminder: Invoice {invoiceNo} - {client}',
+    body: 'Dear {name},\n\nWe have sent a few reminders about invoice **{invoiceNo}** for {client}, which is now {days} days overdue, and we have not yet received the payment.\n\n{details}\n\n{payment}\n\nWe kindly request you to arrange the payment within the next **7 days**, or reply with a confirmed payment date. If there is any issue with the invoice, please tell us, as we would be glad to resolve it together.\n\nWe value our partnership and appreciate your prompt attention.' },
+  { name: 'Short check-in', tone: '', subject: 'Invoice {invoiceNo} - {client}',
+    body: 'Hi {name},\n\nJust checking in on invoice **{invoiceNo}** ({amount}), which was due on {dueDate}. Could you please share an update on the payment?\n\nThank you!' },
+];
+const PH = [['{name}', 'Contact Person, or "<Client> Team"'], ['{client}', 'Client name'], ['{invoiceNo}', 'Invoice number'], ['{amount}', 'Balance due with currency'],
+  ['{dueDate}', 'Due date'], ['{invoiceDate}', 'Invoice date'], ['{days}', 'Days overdue'], ['{details}', 'Invoice details table (on its own line)'], ['{payment}', 'Payment link / bank details (on its own line)']];
+// Sheet columns: first matching header wins (matching ignores case, spaces and punctuation).
+const COLS = {
+  invoiceNo: ['Invoice No', 'Invoice Number', 'Invoice #', 'Invoice'],
+  client: ['Client Name', 'Property Name', 'Property', 'Client', 'Customer'],
+  emails: ['Client Email', 'Client Emails', 'POC Emails', 'POC Email', 'Emails', 'Email'],
+  contact: ['Contact Person', 'Contact Name', 'POC Name'],
+  invoiceDate: ['Invoice Date'],
+  dueDate: ['Due Date'],
+  currency: ['Currency', 'Currency Code', 'CCY'],
+  invoiceAmount: ['Invoice Amount', 'Invoice Total', 'Total Amount'],
+  amountPaid: ['Amount Paid', 'Paid Amount'],
+  balance: ['Balance Due', 'Amount Due', 'Outstanding Amount', 'Balance'],
+  days: ['Days Overdue', 'Overdue Days'],
+  reminderTone: ['Reminder Tone'],
+  sendFlag: ['Send Follow-up? (Y/N)', 'Send Follow-up?', 'Send Follow-up'],
+  pay: ['Payment Link / Bank Details', 'Payment Link', 'Bank Details', 'Payment Details'],
+  notes: ['Notes', 'Remarks'],
+  lastSent: ['Last Follow-up Date', 'Last Followup Date', 'Last Sent'],
+  count: ['Follow-up Count', 'Followup Count', 'Send Count'],
+  emailStatus: ['Email Status'],
+};
+
+// ====================================================================== state & helpers
+const S = { conn: {}, demo: false, data: null, inv: [], drafts: [], view: 'invoices', filter: 'due', q: '', sel: new Set(), dIdx: 0, dDirty: false };
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+const norm = s => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const isEmail = s => /^[^\s@,;<>()]+@[^\s@,;<>()]+\.[^\s@,;<>()]+$/.test(s);
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const ymd = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '')); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : null; };
+const fmtDate = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '')); return m ? m[3] + '-' + MON[+m[2] - 1] + '-' + m[1] : String(s || ''); };
+const daysBetween = (a, b) => { const x = ymd(a), y = ymd(b); return x === null || y === null ? null : Math.round((y - x) / 864e5); };
+const num = v => { if (typeof v === 'number') return isFinite(v) ? v : null; const t = String(v ?? '').replace(/[,\s]/g, '').replace(/[^\d.\-]/g, ''); if (!t || t === '-' || t === '.') return null; const n = Number(t); return isFinite(n) ? n : null; };
+const money = (n, c) => (c ? c + ' ' : '') + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const toneFor = d => TONES.find(t => d >= t.from && d <= t.to) || null;
+function toast(msg, kind) {
+  const t = document.createElement('div'); t.className = 'toast ' + (kind || ''); t.textContent = msg;
+  $('toasts').appendChild(t); setTimeout(() => t.remove(), kind === 'err' ? 9000 : 4500);
+}
+function loadConn() { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { return {}; } }
+function saveConn(c) { try { localStorage.setItem(STORE, JSON.stringify(c)); } catch (e) {} }
+function clearConn() { try { localStorage.removeItem(STORE); } catch (e) {} }
+
+// ====================================================================== API
+async function api(action, extra) {
+  if (S.demo) return Demo.call(action, extra || {});
+  let res, text;
+  try {
+    res = await fetch(S.conn.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ key: S.conn.key, action }, extra || {})), redirect: 'follow' });
+    text = await res.text();
+  } catch (e) {
+    throw new Error('Could not reach the Apps Script. Check the Web App URL, and that the deployment has access "Anyone".');
+  }
+  let j;
+  try { j = JSON.parse(text); } catch (e) {
+    if (/<html|<!doctype/i.test(text)) throw new Error('Google returned a sign-in or error page. In Apps Script the deployment must be: Execute as "Me", Who has access "Anyone".');
+    throw new Error('Unexpected answer from the Apps Script.');
+  }
+  if (j.version !== API_VERSION) {
+    const e = new Error('OLD_SCRIPT'); e.old = true; throw e;
+  }
+  if (!j.ok) { const e = new Error(j.error || 'Something went wrong.'); e.code = j.code; throw e; }
+  return j.data;
+}
+
+// ====================================================================== parse sheet rows
+function parse(data) {
+  const rows = data.rows || [];
+  let hIdx = rows.findIndex((r, i) => i < 5 && r.v.some(v => ['invoiceno', 'invoicenumber', 'invoice'].includes(norm(v))));
+  if (hIdx < 0) return { list: [], missing: ['Invoice No'] };
+  const head = rows[hIdx].v.map(norm);
+  const col = {};
+  Object.keys(COLS).forEach(k => { for (const name of COLS[k]) { const i = head.indexOf(norm(name)); if (i !== -1) { col[k] = i; break; } } });
+  const missing = ['invoiceNo', 'client', 'emails'].filter(k => col[k] === undefined).map(k => COLS[k][0]);
+  if (col.days === undefined && col.dueDate === undefined) missing.push('Days Overdue or Due Date');
+  const get = (r, k) => col[k] === undefined ? '' : r.v[col[k]];
+  const txt = (r, k) => { const v = get(r, k); if (typeof v === 'number') return Number.isInteger(v) ? String(v) : String(v); return String(v ?? '').trim(); };
+  const today = data.today, onlyY = !!(data.settings && data.settings.onlyMarkedY);
+  const list = [];
+  rows.slice(hIdx + 1).forEach(r => {
+    const invoiceNo = txt(r, 'invoiceNo'), client = txt(r, 'client');
+    if (!invoiceNo && !client) return;
+    const rawEmails = txt(r, 'emails').split(/[\s,;]+/).map(x => x.replace(/^[<(]+|[>)]+$/g, '').trim()).filter(Boolean);
+    const seen = new Set(), emails = [], badEmails = [];
+    rawEmails.forEach(e => { const l = e.toLowerCase(); if (!isEmail(e)) badEmails.push(e); else if (!seen.has(l)) { seen.add(l); emails.push(e); } });
+    const invAmt = num(get(r, 'invoiceAmount')), paidAmt = num(get(r, 'amountPaid'));
+    let balance = num(get(r, 'balance'));
+    if (balance === null && invAmt !== null) balance = invAmt - (paidAmt || 0);
+    const currency = txt(r, 'currency').toUpperCase();
+    const dueDate = txt(r, 'dueDate'), invoiceDate = txt(r, 'invoiceDate');
+    let days = num(get(r, 'days'));
+    if (days === null && ymd(dueDate) !== null) days = Math.max(0, daysBetween(dueDate, today));
+    const toneText = txt(r, 'reminderTone');
+    const paid = (balance !== null && balance <= 0) || (invAmt !== null && paidAmt !== null && invAmt > 0 && paidAmt >= invAmt) || /^paid$/i.test(toneText);
+    const lastSent = /^\d{4}-\d{2}-\d{2}$/.test(txt(r, 'lastSent')) ? txt(r, 'lastSent') : '';
+    const count = num(get(r, 'count')) || 0;
+    const payRaw = txt(r, 'pay');
+    const tone = days !== null && days >= 1 ? toneFor(days) : null;
+    const inv = { row: r.r, invoiceNo, client, emails, badEmails, contact: txt(r, 'contact'), currency, balance, days, dueDate, invoiceDate,
+      payLink: /^https?:\/\/\S+$/i.test(payRaw) ? payRaw : '', payText: /^https?:\/\/\S+$/i.test(payRaw) ? '' : payRaw,
+      lastSent, count, emailStatus: txt(r, 'emailStatus'), flag: txt(r, 'sendFlag').toUpperCase(), tone: tone ? tone.name : '' };
+    // state
+    if (paid) { inv.state = 'paid'; inv.note = 'Paid'; }
+    else if (!invoiceNo) { inv.state = 'fix'; inv.note = 'Invoice No is empty'; }
+    else if (days === null) { inv.state = 'fix'; inv.note = 'Days Overdue and Due Date are empty'; }
+    else if (days < 1) { inv.state = 'notdue'; inv.note = 'Not overdue yet'; }
+    else if (!emails.length) { inv.state = 'fix'; inv.note = badEmails.length ? 'Email not valid: ' + badEmails[0] : 'Client Email is empty'; }
+    else if (onlyY && inv.flag !== 'Y') { inv.state = 'waiting'; inv.note = 'Not marked Y'; }
+    else {
+      const since = lastSent ? daysBetween(lastSent, today) : null;
+      if (since !== null && since < tone.gap) {
+        inv.state = 'waiting'; inv.note = since === 0 ? 'Reminded today' : 'Next reminder on ' + fmtDate(addDays(lastSent, tone.gap));
+      } else { inv.state = 'due'; inv.note = 'Reminder due'; }
+    }
+    inv.amountText = balance !== null ? money(balance, currency) : '';
+    list.push(inv);
+  });
+  return { list, missing };
+}
+function addDays(s, n) { const t = ymd(s) + n * 864e5, d = new Date(t); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0'); }
+const canSend = r => r.state === 'due' || r.state === 'waiting' && r.note !== 'Not marked Y';
+
+// ====================================================================== drafts
+function draftsFrom(data) {
+  const d = (data.drafts && data.drafts.length) ? data.drafts : DEFAULT_DRAFTS;
+  return d.map(x => ({ name: x.name, subject: x.subject, body: x.body, tone: x.tone || '' }));
+}
+const autoDraft = tone => S.drafts.find(d => d.tone === tone) || S.drafts[0];
+
+// ====================================================================== email rendering
+function renderEmail(r, d) {
+  const v = { name: r.contact || (r.client ? r.client + ' Team' : 'Sir/Madam'), client: r.client, invoiceNo: r.invoiceNo, amount: r.amountText,
+    dueDate: fmtDate(r.dueDate), invoiceDate: fmtDate(r.invoiceDate), days: r.days === null ? '' : String(r.days) };
+  const fill = (t, html) => String(t || '').replace(/\{(\w+)\}/g, (m, k) => (k === 'details' || k === 'payment') ? '' : (k in v ? (html ? esc(v[k]) : v[k]) : m));
+  const subject = fill(d.subject, false).replace(/\s+/g, ' ').trim();
+  const tr = (k, x) => x ? '<tr><td style="border:1px solid #ccc;padding:6px 10px;background:#f3f3f3">' + k + '</td><td style="border:1px solid #ccc;padding:6px 10px">' + x + '</td></tr>' : '';
+  const details = '<table style="border-collapse:collapse;margin:4px 0 14px;font-size:14px">' + tr('Invoice Number', esc(r.invoiceNo)) + tr('Client', esc(r.client)) +
+    tr('Invoice Date', esc(v.invoiceDate)) + tr('Amount Due', v.amount ? '<b>' + esc(v.amount) + '</b>' : '') + tr('Due Date', esc(v.dueDate)) + tr('Days Overdue', esc(v.days)) + '</table>';
+  const payment = (r.payLink ? '<p><a href="' + esc(r.payLink) + '" style="background:#1f9d55;color:#fff;padding:9px 16px;border-radius:6px;text-decoration:none;display:inline-block">Pay now</a></p>' : '') +
+    (r.payText ? '<p><b>Payment details:</b><br>' + esc(r.payText).replace(/\n/g, '<br>') + '</p>' : '');
+  const html = '<div style="font-family:Arial,sans-serif;font-size:14px;color:#222;line-height:1.5">' +
+    String(d.body || '').replace(/\r/g, '').split(/\n[ \t]*\n/).map(p => {
+      const t = p.trim();
+      if (!t) return '';
+      if (t === '{details}') return details;
+      if (t === '{payment}') return payment;
+      const inner = fill(esc(t), true).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+      return inner.trim() ? '<p>' + inner + '</p>' : '';
+    }).join('') + '</div>';
+  return { subject, html };
+}
+function cleanSig(h) {
+  // Gmail signature HTML: keep formatting and images, drop scripts and event handlers.
+  const t = document.createElement('template'); t.innerHTML = String(h || '');
+  t.content.querySelectorAll('script,iframe,object,embed,style,link,meta').forEach(n => n.remove());
+  t.content.querySelectorAll('*').forEach(n => [...n.attributes].forEach(a => { if (/^on/i.test(a.name) || /^\s*javascript:/i.test(a.value)) n.removeAttribute(a.name); }));
+  return t.innerHTML;
+}
+/** Shows the email exactly as composed, isolated from the page's styles (no iframe needed). */
+function frame(holder, html, sig) {
+  let box = holder.querySelector('.mailbox');
+  if (!box) { box = document.createElement('div'); box.className = 'mailbox'; box.attachShadow({ mode: 'open' }); holder.replaceChildren(box); }
+  box.shadowRoot.innerHTML = '<style>:host{all:initial;display:block}a{color:#2451c7}</style>' + html +
+    (sig ? '<br><div>' + cleanSig(sig) + '</div>' : '<p style="color:#999;font:12px Arial">(Your Gmail signature is added here when sent.)</p>');
+}
+function warnings(sub, body) {
+  const w = [], known = PH.map(p => p[0].slice(1, -1));
+  const unknown = [...new Set([...(sub + ' ' + body).matchAll(/\{(\w+)\}/g)].map(m => m[1]).filter(k => !known.includes(k)))];
+  if (unknown.length) w.push('Unknown placeholder ' + unknown.map(k => '{' + k + '}').join(', ') + ' will be sent as typed.');
+  ['details', 'payment'].forEach(k => { if (body.includes('{' + k + '}') && !body.replace(/\r/g, '').split(/\n[ \t]*\n/).some(p => p.trim() === '{' + k + '}')) w.push('Put {' + k + '} on its own line with a blank line above and below.'); });
+  if (!sub.trim()) w.push('The subject is empty.');
+  if (!body.trim()) w.push('The message is empty.');
+  return w;
+}
+function placeholders(holder, getField) {
+  holder.innerHTML = PH.map(p => '<button type="button" title="' + esc(p[1]) + '" data-ph="' + esc(p[0]) + '">' + esc(p[0]) + '</button>').join('');
+  holder.onmousedown = e => { if (e.target.closest('[data-ph]')) e.preventDefault(); };
+  holder.onclick = e => {
+    const b = e.target.closest('[data-ph]'); if (!b) return;
+    const f = getField(), ph = b.dataset.ph, st = f.selectionStart ?? f.value.length, en = f.selectionEnd ?? st;
+    let ins = ph;
+    if ((ph === '{details}' || ph === '{payment}') && f.tagName === 'TEXTAREA') ins = '\n\n' + ph + '\n\n';
+    f.value = f.value.slice(0, st) + ins + f.value.slice(en);
+    f.focus(); f.selectionStart = f.selectionEnd = st + ins.length;
+    f.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+}
+
+// ====================================================================== load & render
+async function loadAll() {
+  $('refresh').disabled = true;
+  try {
+    const data = await api('load');
+    S.data = data;
+    const p = parse(data);
+    S.inv = p.list; S.missing = p.missing;
+    if (!S.dDirty) { S.drafts = draftsFrom(data); S.dIdx = Math.min(S.dIdx, S.drafts.length - 1); }
+    const keys = new Set(S.inv.map(k));
+    [...S.sel].forEach(x => { if (!keys.has(x)) S.sel.delete(x); });
+    renderAll();
+  } catch (e) {
+    if (e.old) return showSetup('This Web App URL is running an older Apps Script. Paste the new Code.gs in Apps Script, then Deploy → New deployment, and paste the new URL here.');
+    if (e.code === 'BAD_KEY') return showSetup(e.message);
+    if (!S.data) return showSetup(e.message);
+    toast(e.message, 'err');
+  } finally { $('refresh').disabled = false; }
+}
+const k = r => r.row + '|' + r.invoiceNo;
+function renderAll() { renderTop(); renderInvoices(); renderDrafts(); renderSettings(); }
+
+function renderTop() {
+  const d = S.data, s = d.settings;
+  $('hdrInfo').innerHTML = S.demo ? 'Sample data' : 'Sheet: <a href="' + esc(d.sheetUrl) + '" target="_blank" rel="noopener">' + esc(d.sheetName) + '</a>';
+  const n = [];
+  if (!d.tab) n.push('No invoice tab found. The sheet needs a tab named <b>Outstanding_Invoices</b> with an "Invoice No" header.');
+  else if (S.missing.length) n.push('Columns not found in <b>' + esc(d.tab) + '</b>: ' + S.missing.map(esc).join(', ') + '.');
+  if (d.sender && !d.sender.ok) n.push(esc(d.sender.message));
+  $('notices').innerHTML = n.map(x => '<div class="banner warn"><div class="txt">' + x + '</div></div>').join('');
+  $('modeBanner').innerHTML = s.testMode
+    ? '<div class="banner test"><div class="txt"><b class="big">Test mode is ON: clients are NOT emailed.</b>Every email goes only to <b>' + esc(s.testEmail) + '</b> and the sheet is not changed.</div><button class="btn red" id="goLive">Turn off test mode &amp; go live</button></div>'
+    : '<div class="banner live"><div class="txt"><b class="big">LIVE: reminders go to the clients.</b>Each sent email is recorded in the sheet (Last Follow-up Date, Follow-up Count, Email Status).</div><button class="btn" id="goTest">Switch to test mode</button></div>';
+  const gl = $('goLive'), gt = $('goTest');
+  if (gl) gl.onclick = () => setMode(false);
+  if (gt) gt.onclick = () => setMode(true);
+}
+async function setMode(test) {
+  if (!test && !confirm('Go live?\n\nReminders will be emailed to the clients\' real email addresses, and the sheet will be updated.')) return;
+  try { S.data.settings = await api('saveSettings', { settings: { testMode: test } }); renderAll(); toast(test ? 'Test mode is on.' : 'Live mode is on.', 'ok'); }
+  catch (e) { toast(e.message, 'err'); }
+}
+
+function renderInvoices() {
+  const inv = S.inv, cnt = st => inv.filter(r => r.state === st).length;
+  const overdue = inv.filter(r => r.state !== 'paid' && r.days >= 1);
+  const due = inv.filter(r => r.state === 'due');
+  const totals = list => { const by = {}; list.forEach(r => { if (r.balance > 0) by[r.currency] = (by[r.currency] || 0) + r.balance; }); return Object.keys(by).map(c => money(by[c], c)).join(' · '); };
+  const today = inv.filter(r => r.lastSent === S.data.today).length;
+  $('stats').innerHTML = [
+    ['Overdue invoices', overdue.length, totals(overdue)],
+    ['Due for a reminder', due.length, due.length ? 'Ready to send' : 'Nothing to send now'],
+    ['Reminded today', today, ''],
+    ['Paid', cnt('paid'), ''],
+  ].map(x => '<div class="stat"><div class="l">' + x[0] + '</div><div class="n">' + x[1] + '</div><div class="s">' + esc(x[2]) + '</div></div>').join('');
+  const chips = [['due', 'Due now', cnt('due')], ['overdue', 'All overdue', overdue.length], ['fix', 'Needs fixing', cnt('fix')], ['notdue', 'Not overdue', cnt('notdue')], ['paid', 'Paid', cnt('paid')], ['all', 'All', inv.length]];
+  $('chips').innerHTML = chips.map(c => '<button class="chip' + (S.filter === c[0] ? ' on' : '') + '" data-f="' + c[0] + '">' + c[1] + ' <b>' + c[2] + '</b></button>').join('');
+  $('sendAll').textContent = 'Send all due (' + due.length + ')';
+  $('sendAll').disabled = !due.length;
+  const q = /^https?:\/\//i.test(S.q.trim()) ? '' : S.q.trim().toLowerCase();
+  const shown = inv.filter(r => (S.filter === 'all' || (S.filter === 'overdue' ? (r.state !== 'paid' && r.days >= 1) : r.state === S.filter)) &&
+    (!q || (r.invoiceNo + ' ' + r.client + ' ' + r.emails.join(' ')).toLowerCase().includes(q)));
+  S.shown = shown;
+  $('rows').innerHTML = shown.map(r => {
+    const sendable = canSend(r);
+    return '<tr>' +
+      '<td><input type="checkbox" data-sel="' + esc(k(r)) + '"' + (S.sel.has(k(r)) ? ' checked' : '') + (sendable ? '' : ' disabled') + '></td>' +
+      '<td><b>' + esc(r.invoiceNo || '—') + '</b><div class="muted small">Row ' + r.row + '</div></td>' +
+      '<td>' + esc(r.client) + (r.contact ? '<div class="muted small">' + esc(r.contact) + '</div>' : '') + '</td>' +
+      '<td class="emails">' + (r.emails.map(esc).join(',<br>') || '<span class="muted">—</span>') + (r.badEmails.length ? '<div class="st fix">Invalid: ' + r.badEmails.map(esc).join(', ') + '</div>' : '') + '</td>' +
+      '<td>' + (r.days >= 1 ? r.days + ' days' + (r.tone ? '<br><span class="tag t-' + r.tone + '">' + r.tone + '</span>' : '') : '<span class="muted">' + (r.days === null ? '—' : '0') + '</span>') + '</td>' +
+      '<td class="right">' + (r.amountText ? esc(r.amountText) : '<span class="muted">—</span>') + '</td>' +
+      '<td>' + (r.count ? r.count + ' sent' : '<span class="muted">None yet</span>') + (r.lastSent ? '<div class="muted small">Last ' + esc(fmtDate(r.lastSent)) + '</div>' : '') + '</td>' +
+      '<td><span class="st ' + r.state + '">' + esc(r.note) + '</span></td>' +
+      '<td><div class="actions">' + (sendable ? '<button class="btn sm" data-open="' + esc(k(r)) + '">Preview / edit</button><button class="btn primary sm" data-quick="' + esc(k(r)) + '">Send</button>' : '') + '</div></td>' +
+      '</tr>';
+  }).join('');
+  $('empty').classList.toggle('hidden', shown.length > 0);
+  $('empty').innerHTML = !inv.length ? 'No invoices found in the sheet.' : 'No invoices here.' + (S.q ? ' <button class="btn sm" id="clearQ">Clear search</button>' : '');
+  const cq = $('clearQ'); if (cq) cq.onclick = () => { $('q').value = ''; S.q = ''; renderInvoices(); };
+  const sendableShown = shown.filter(canSend);
+  $('selAll').checked = sendableShown.length > 0 && sendableShown.every(r => S.sel.has(k(r)));
+  $('bulk').classList.toggle('hidden', !S.sel.size);
+  $('bulkN').textContent = S.sel.size + ' selected';
+  $('bulkDraft').innerHTML = draftOptions();
+  $('foot').textContent = S.demo ? 'Sample data. Nothing is emailed.' : 'Tab: ' + (S.data.tab || '—') + ' · ' + inv.length + ' invoices · Gmail can send ' + S.data.quotaLeft + ' more recipients today.';
+}
+function draftOptions() {
+  return '<option value="">Automatic: draft for each invoice\'s tone</option>' + S.drafts.map((d, i) => '<option value="' + i + '">Draft: ' + esc(d.name) + '</option>').join('');
+}
+const byKey = x => S.inv.find(r => k(r) === x);
+
+// ====================================================================== sending
+function buildEmail(r, draft) {
+  const out = renderEmail(r, draft);
+  return { row: r.row, invoiceNo: r.invoiceNo, to: r.emails, subject: out.subject, html: out.html, tone: r.tone };
+}
+async function sendEmails(items, title) {
+  // items: [{ r, email }]
+  const live = !S.data.settings.testMode;
+  const m = modal(title, '<p>' + (live ? '<b>LIVE:</b> emailing clients.' : '<b>Test mode:</b> emails go only to ' + esc(S.data.settings.testEmail) + '.') + '</p><div class="progress"><div id="pbar"></div></div><p id="ptxt" class="muted">Starting…</p><div id="perr" class="small"></div>', [], true);
+  let ok = 0, fail = 0; const errs = [];
+  for (let i = 0; i < items.length; i += BATCH) {
+    const chunk = items.slice(i, i + BATCH);
+    try {
+      const res = await api('send', { emails: chunk.map(x => x.email) });
+      res.results.forEach(x => { if (x.ok) ok++; else { fail++; errs.push(x.invoiceNo + ': ' + x.error); } });
+      S.data.quotaLeft = res.quotaLeft;
+    } catch (e) {
+      fail += chunk.length; errs.push(e.old ? 'The Apps Script is an older version.' : e.message);
+      if (e.old || e.code === 'BAD_KEY') break;
+    }
+    $('pbar').style.width = Math.round(Math.min(items.length, i + BATCH) / items.length * 100) + '%';
+    $('ptxt').textContent = 'Sent ' + ok + ' of ' + items.length + (fail ? ' · ' + fail + ' failed' : '');
+  }
+  $('ptxt').innerHTML = '<b>Done.</b> ' + ok + ' sent' + (fail ? ', ' + fail + ' failed' : '') + (live ? '.' : ' (test mode: all went to ' + esc(S.data.settings.testEmail) + ').');
+  $('perr').innerHTML = errs.slice(0, 20).map(e => '<div class="st fix">' + esc(e) + '</div>').join('');
+  m.setButtons([['Close', 'primary', () => m.close()]]);
+  S.sel.clear();
+  await loadAll();
+  toast(ok + ' email(s) sent' + (fail ? ', ' + fail + ' failed' : '') + '.', fail ? 'err' : 'ok');
+}
+function confirmSend(list, draftIdx, title) {
+  const draftName = draftIdx === '' ? 'the automatic draft for each tone' : '"' + S.drafts[+draftIdx].name + '"';
+  const live = !S.data.settings.testMode;
+  const msg = (live ? 'LIVE: ' : 'TEST MODE: ') + 'send ' + list.length + ' email(s) using ' + draftName + '?\n\n' +
+    (live ? 'They go to the clients\' email addresses.' : 'They all go only to ' + S.data.settings.testEmail + '.');
+  if (!confirm(msg)) return;
+  sendEmails(list.map(r => ({ r, email: buildEmail(r, draftIdx === '' ? autoDraft(r.tone) : S.drafts[+draftIdx]) })), title);
+}
+
+// Compose one email
+function openCompose(r) {
+  const auto = autoDraft(r.tone);
+  const opts = '<option value="auto">Automatic for ' + esc(r.tone || 'this') + ' tone: ' + esc(auto.name) + '</option>' +
+    S.drafts.map((d, i) => '<option value="' + i + '">Draft: ' + esc(d.name) + '</option>').join('') + '<option value="own">✎ My own message</option>';
+  const m = modal(r.invoiceNo + ' · ' + r.client,
+    '<div class="grid2"><div>' +
+    '<div class="small"><b>To:</b> ' + esc(r.emails.join(', ')) + (S.data.settings.testMode ? '<div class="note">Test mode: this goes only to ' + esc(S.data.settings.testEmail) + '.</div>' : '') + '</div>' +
+    '<label class="f">Message</label><select class="input" id="cSel">' + opts + '</select>' +
+    '<label class="f">Subject</label><input class="input" id="cSub">' +
+    '<label class="f">Message text</label><textarea class="input" id="cBody"></textarea><div class="ph" id="cPh"></div><div class="note hidden" id="cWarn"></div>' +
+    '<div style="margin-top:10px"><button class="btn sm" id="cKeep">Save this text as a new draft</button></div>' +
+    '</div><div><label class="f">Preview (exactly what is sent)</label><div class="prevsub" id="cPrevSub"></div><div id="cPrev"></div></div></div>',
+    [['Cancel', '', () => m.close()], ['Send now', 'primary', () => send()]]);
+  const sel = $('cSel'), sub = $('cSub'), body = $('cBody');
+  const pick = () => { const v = sel.value; const d = v === 'auto' ? auto : v === 'own' ? null : S.drafts[+v]; if (d) { sub.value = d.subject; body.value = d.body; } preview(); };
+  const preview = () => {
+    const out = renderEmail(r, { subject: sub.value, body: body.value });
+    $('cPrevSub').innerHTML = '<b>Subject:</b> ' + esc((S.data.settings.testMode ? '[TEST] ' : '') + out.subject);
+    frame($('cPrev'), out.html, S.data.signature);
+    const w = warnings(sub.value, body.value);
+    $('cWarn').classList.toggle('hidden', !w.length); $('cWarn').textContent = w.join(' ');
+  };
+  const edited = () => { sel.value = 'own'; preview(); };
+  sel.onchange = pick; sub.oninput = edited; body.oninput = edited;
+  placeholders($('cPh'), () => document.activeElement === sub ? sub : body);
+  $('cKeep').onclick = async () => {
+    const name = (prompt('Name for the new draft:', 'My draft') || '').trim();
+    if (!name) return;
+    const next = S.drafts.concat([{ name, subject: sub.value, body: body.value, tone: '' }]);
+    try { const res = await api('saveDrafts', { drafts: next }); S.drafts = draftsFrom({ drafts: res.drafts }); S.dDirty = false; renderDrafts(); toast('Saved as draft "' + name + '".', 'ok');
+      const i = S.drafts.findIndex(d => d.name === name); sel.innerHTML = '<option value="auto">Automatic for ' + esc(r.tone) + ' tone: ' + esc(autoDraft(r.tone).name) + '</option>' + S.drafts.map((d, j) => '<option value="' + j + '">Draft: ' + esc(d.name) + '</option>').join('') + '<option value="own">✎ My own message</option>'; sel.value = String(i);
+    } catch (e) { toast(e.message, 'err'); }
+  };
+  async function send() {
+    const w = warnings(sub.value, body.value).filter(x => /empty/.test(x));
+    if (w.length) return toast(w.join(' '), 'err');
+    const live = !S.data.settings.testMode;
+    if (live && !confirm('Send this email to ' + r.emails.join(', ') + '?')) return;
+    m.close();
+    sendEmails([{ r, email: buildEmail(r, { subject: sub.value, body: body.value }) }], 'Sending ' + r.invoiceNo);
+  }
+  pick();
+}
+
+// ====================================================================== drafts view
+function renderDrafts() {
+  if (!S.data) return;
+  if (!S.drafts.length) S.drafts = draftsFrom({});
+  S.dIdx = Math.max(0, Math.min(S.dIdx, S.drafts.length - 1));
+  $('toneMap').innerHTML = TONES.map(t => '<tr><td><span class="tag t-' + t.name + '">' + t.name + '</span></td><td class="muted small">' + t.from + (t.to === Infinity ? '+' : '–' + t.to) + ' d</td><td><select class="input" data-tone="' + t.name + '">' +
+    S.drafts.map((d, i) => '<option value="' + i + '"' + (autoDraft(t.name) === d ? ' selected' : '') + '>' + esc(d.name) + '</option>').join('') + '</select></td></tr>').join('');
+  $('dList').innerHTML = S.drafts.map((d, i) => '<button data-di="' + i + '" class="' + (i === S.dIdx ? 'on' : '') + '">' + esc(d.name || '(no name)') + (d.tone ? ' <span class="tag t-' + d.tone + '">' + d.tone + '</span>' : '') + '</button>').join('');
+  const d = S.drafts[S.dIdx];
+  $('dName').value = d.name; $('dSub').value = d.subject; $('dBody').value = d.body;
+  const opts = S.inv.filter(r => r.invoiceNo && r.days >= 1 && r.state !== 'paid').concat(S.inv.filter(r => r.invoiceNo && !(r.days >= 1) && r.state !== 'paid'));
+  const cur = $('dInv').value;
+  $('dInv').innerHTML = (opts.length ? opts : S.inv).slice(0, 300).map(r => '<option value="' + esc(k(r)) + '">' + esc(r.invoiceNo + ' · ' + r.client + (r.days ? ' (' + r.days + 'd)' : '')) + '</option>').join('');
+  if (cur && byKey(cur)) $('dInv').value = cur;
+  $('dSave').textContent = S.dDirty ? 'Save drafts •' : 'Save drafts';
+  draftPreview();
+}
+function draftPreview() {
+  const d = S.drafts[S.dIdx], r = byKey($('dInv').value);
+  const w = warnings(d.subject, d.body);
+  $('dWarn').classList.toggle('hidden', !w.length); $('dWarn').textContent = w.join(' ');
+  if (!r) { $('dPrevSub').textContent = 'No invoice to preview.'; $('dPrev').innerHTML = ''; return; }
+  const out = renderEmail(r, d);
+  $('dPrevSub').innerHTML = '<b>Subject:</b> ' + esc(out.subject);
+  frame($('dPrev'), out.html, S.data.signature);
+}
+function dirty() { S.dDirty = true; $('dSave').textContent = 'Save drafts •'; }
+
+// ====================================================================== settings view
+function renderSettings() {
+  const s = S.data.settings;
+  $('sTest').value = s.testEmail; $('sName').value = s.senderName; $('sOnlyY').checked = !!s.onlyMarkedY;
+  $('connInfo').textContent = S.demo ? 'Sample data (not connected).' : 'Connected to ' + S.conn.url.replace(/^(.{50}).*(.{12})$/, '$1…$2') + '. ' + (S.data.sender ? S.data.sender.message : '') +
+    (S.data.signature ? ' Your Gmail signature is added to each email.' : ' Gmail signature: not available (optional: in Apps Script add Services → Gmail API, then Deploy → Manage deployments → Edit → New version).');
+}
+
+// ====================================================================== modal
+function modal(title, html, buttons, noClose) {
+  const bg = document.createElement('div'); bg.className = 'modal-bg';
+  bg.innerHTML = '<div class="modal' + (html.length < 900 ? ' small' : '') + '"><div class="hd"><h3>' + esc(title) + '</h3>' + (noClose ? '' : '<button class="x" aria-label="Close">×</button>') + '</div><div class="bd">' + html + '</div><div class="ft"></div></div>';
+  document.body.appendChild(bg);
+  const api_ = {
+    close: () => bg.remove(),
+    setButtons: list => { const ft = bg.querySelector('.ft'); ft.innerHTML = ''; list.forEach(([l, c, fn]) => { const b = document.createElement('button'); b.className = 'btn ' + c; b.textContent = l; b.onclick = fn; ft.appendChild(b); }); },
+  };
+  const x = bg.querySelector('.x'); if (x) x.onclick = api_.close;
+  api_.setButtons(buttons || []);
+  return api_;
+}
+
+// ====================================================================== events
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  S.view = b.dataset.view;
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
+  ['invoices', 'drafts', 'settings'].forEach(v => $('v-' + v).classList.toggle('hidden', v !== S.view));
+  if (S.view === 'drafts') renderDrafts();
+});
+$('refresh').onclick = () => loadAll();
+function cleanQ() { const el = $('q'); if (/^https?:\/\//i.test(el.value.trim())) el.value = ''; if (S.q !== el.value) { S.q = el.value; if (S.data) renderInvoices(); } }
+$('q').oninput = cleanQ; $('q').onchange = cleanQ; $('q').onfocus = cleanQ;
+setInterval(() => { if (/^https?:\/\//i.test($('q').value.trim())) cleanQ(); }, 700);
+$('chips').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { S.filter = b.dataset.f; renderInvoices(); } };
+$('rows').onclick = e => {
+  const o = e.target.closest('[data-open]'), qk = e.target.closest('[data-quick]');
+  if (o) return openCompose(byKey(o.dataset.open));
+  if (qk) { const r = byKey(qk.dataset.quick); confirmSend([r], '', 'Sending ' + r.invoiceNo); }
+};
+$('rows').onchange = e => { const c = e.target.closest('[data-sel]'); if (!c) return; c.checked ? S.sel.add(c.dataset.sel) : S.sel.delete(c.dataset.sel); renderInvoices(); };
+$('selAll').onchange = e => { S.shown.filter(canSend).forEach(r => e.target.checked ? S.sel.add(k(r)) : S.sel.delete(k(r))); renderInvoices(); };
+$('bulkClear').onclick = () => { S.sel.clear(); renderInvoices(); };
+$('bulkSend').onclick = () => { const list = [...S.sel].map(byKey).filter(r => r && canSend(r)); if (list.length) confirmSend(list, $('bulkDraft').value, 'Sending ' + list.length + ' reminder(s)'); };
+$('sendAll').onclick = () => { const list = S.inv.filter(r => r.state === 'due'); if (list.length) confirmSend(list, '', 'Sending all due reminders'); };
+// drafts
+$('dList').onclick = e => { const b = e.target.closest('[data-di]'); if (b) { S.dIdx = +b.dataset.di; renderDrafts(); } };
+$('dName').oninput = e => { S.drafts[S.dIdx].name = e.target.value; dirty(); const b = $('dList').querySelector('[data-di="' + S.dIdx + '"]'); if (b) b.textContent = e.target.value || '(no name)'; };
+$('dSub').oninput = e => { S.drafts[S.dIdx].subject = e.target.value; dirty(); draftPreview(); };
+$('dBody').oninput = e => { S.drafts[S.dIdx].body = e.target.value; dirty(); draftPreview(); };
+$('dInv').onchange = draftPreview;
+placeholders($('dPh'), () => document.activeElement === $('dSub') ? $('dSub') : $('dBody'));
+$('toneMap').onchange = e => { const s = e.target.closest('[data-tone]'); if (!s) return; const t = s.dataset.tone; S.drafts.forEach(d => { if (d.tone === t) d.tone = ''; }); S.drafts[+s.value].tone = t; dirty(); renderDrafts(); };
+$('dNew').onclick = () => { S.drafts.push({ name: 'New draft', subject: 'Invoice {invoiceNo} - {client}', body: 'Dear {name},\n\n\n\n{details}\n\n{payment}\n\nThank you.', tone: '' }); S.dIdx = S.drafts.length - 1; dirty(); renderDrafts(); $('dName').select(); };
+$('dDup').onclick = () => { const d = S.drafts[S.dIdx]; S.drafts.splice(S.dIdx + 1, 0, { name: d.name + ' (copy)', subject: d.subject, body: d.body, tone: '' }); S.dIdx++; dirty(); renderDrafts(); };
+$('dDel').onclick = () => { if (S.drafts.length < 2) return toast('Keep at least one draft.', 'err'); if (!confirm('Delete draft "' + S.drafts[S.dIdx].name + '"?')) return; S.drafts.splice(S.dIdx, 1); S.dIdx = Math.max(0, S.dIdx - 1); dirty(); renderDrafts(); };
+$('dReset').onclick = () => { if (!confirm('Replace all drafts with the default drafts? Click "Save drafts" afterwards to keep this.')) return; S.drafts = draftsFrom({}); S.dIdx = 0; dirty(); renderDrafts(); };
+$('dSave').onclick = async () => {
+  const bad = S.drafts.findIndex(d => !d.name.trim() || !d.subject.trim() || !d.body.trim());
+  if (bad !== -1) { S.dIdx = bad; renderDrafts(); return toast('Every draft needs a name, subject and message.', 'err'); }
+  $('dSave').disabled = true;
+  try { const res = await api('saveDrafts', { drafts: S.drafts }); S.drafts = draftsFrom({ drafts: res.drafts }); S.dDirty = false; renderDrafts(); toast('Drafts saved (sheet tab "Email_Drafts").', 'ok'); }
+  catch (e) { toast(e.message, 'err'); } finally { $('dSave').disabled = false; }
+};
+window.addEventListener('beforeunload', e => { if (S.dDirty) { e.preventDefault(); e.returnValue = ''; } });
+// settings
+$('sSave').onclick = async () => {
+  try { S.data.settings = await api('saveSettings', { settings: { testEmail: $('sTest').value.trim(), senderName: $('sName').value.trim(), onlyMarkedY: $('sOnlyY').checked } });
+    const p = parse(S.data); S.inv = p.list; renderAll(); toast('Settings saved.', 'ok'); }
+  catch (e) { toast(e.message, 'err'); }
+};
+$('disconnect').onclick = () => { if (!confirm('Disconnect this browser? The sheet is not changed.')) return; clearConn(); S.conn = {}; S.demo = false; S.data = null; showSetup(); };
+// setup
+function showSetup(err) {
+  $('app').classList.add('hidden'); $('setup').classList.remove('hidden');
+  $('cUrl').value = S.conn.url || ''; $('cKey').value = S.conn.key || '';
+  $('setupErr').classList.toggle('hidden', !err); $('setupErr').textContent = err || '';
+}
+function showApp() { $('setup').classList.add('hidden'); $('app').classList.remove('hidden'); }
+$('cGo').onclick = async () => {
+  const url = $('cUrl').value.trim(), key = $('cKey').value.trim();
+  if (!/^https:\/\/script\.google\.com\/(a\/[^/]+\/)?macros\/s\/[\w-]+\/exec\/?$/.test(url)) return showSetup('Paste the Web App URL from Apps Script. It starts with https://script.google.com/macros/s/ and ends with /exec.');
+  if (!key) return showSetup('Paste the access key from the sheet (Invoice Follow-ups → Show web app access key).');
+  S.conn = { url, key }; S.demo = false; S.data = null;
+  $('cGo').disabled = true; $('cGo').textContent = 'Connecting…';
+  try {
+    const data = await api('load');
+    saveConn(S.conn); S.data = null; showApp(); await loadAll(); toast('Connected.', 'ok');
+    void data;
+  } catch (e) {
+    showSetup(e.old ? 'This URL is running an older Apps Script. In Apps Script: paste the new Code.gs, save, then Deploy → New deployment → Web app → Deploy, and paste that new URL here.' : e.message);
+  } finally { $('cGo').disabled = false; $('cGo').textContent = 'Connect'; }
+};
+$('cDemo').onclick = async () => { S.demo = true; showApp(); await loadAll(); };
+
+// ====================================================================== demo data (no Google needed)
+const Demo = (() => {
+  const today = new Date(); const iso = d => d.toISOString().slice(0, 10);
+  const ago = n => iso(new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate() - n)));
+  const settings = { testMode: true, testEmail: 'finance@mydigimenu.com', senderName: 'DigiMenu Finance', onlyMarkedY: false };
+  let drafts = null;
+  const head = ['Invoice No', 'Client Name', 'Client Email', 'Contact Person', 'Invoice Date', 'Due Date', 'Currency', 'Invoice Amount', 'Amount Paid', 'Balance Due', 'Days Overdue', 'Reminder Tone', 'Send Follow-up? (Y/N)', 'Payment Link / Bank Details', 'Notes', 'Last Follow-up Date', 'Follow-up Count', 'Email Status'];
+  const rows = [
+    ['DM-1001', 'Café Mocha Bandra', 'accounts@cafemocha.example, owner@cafemocha.example', 'Ravi', ago(40), ago(5), 'AED', 1200, '', 1200, 5, '', 'N', 'https://pay.example.com/DM-1001', '', '', 0, ''],
+    ['DM-1002', 'Harbour Grill', 'finance@harbourgrill.example', '', ago(50), ago(12), 'USD', 640, 100, 540, 12, '', 'N', '', '', '', 0, ''],
+    ['DM-1003', 'Sunset Rooftop', 'ap@sunset.example', 'Meera', ago(60), ago(24), 'AED', 3300, '', 3300, 24, '', 'N', 'Bank: Example Bank, IBAN AE00 0000 0000 0000', '', ago(10), 1, 'Sent (Polite)'],
+    ['DM-1004', 'Green Bowl', 'hello@greenbowl.example', '', ago(80), ago(45), 'AED', 900, '', 900, 45, '', 'N', '', '', ago(2), 3, 'Sent (Urgent)'],
+    ['DM-1005', 'Spice Route', 'accounts@spiceroute.example', '', ago(110), ago(75), 'USD', 2000, '', 2000, 75, '', 'N', '', '', '', 0, ''],
+    ['DM-1006', 'Blue Lagoon Hotel', '', '', ago(40), ago(9), 'AED', 500, '', 500, 9, '', 'N', '', '', '', 0, ''],
+    ['DM-1007', 'Nandos Example', 'ap@nandos.example', '', ago(30), ago(2), 'AED', 1500, 1500, 0, 0, 'Paid', 'N', '', '', '', 0, ''],
+    ['DM-1008', 'Palm Bistro', 'ap@palm.example', '', ago(10), iso(new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate() + 5))), 'AED', 700, '', 700, 0, '', 'N', '', '', '', 0, ''],
+  ];
+  return {
+    call(action, x) {
+      if (action === 'load') return { today: ago(0), sheetName: 'Sample sheet', sheetUrl: '#', tab: 'Outstanding_Invoices', rows: [{ r: 1, v: head }].concat(rows.map((v, i) => ({ r: i + 2, v }))),
+        drafts, settings: Object.assign({}, settings), sender: { ok: true, address: 'finance@mydigimenu.com', message: 'Emails are sent from finance@mydigimenu.com.' }, signature: '<div style="color:#555">— Company signature —</div>', quotaLeft: 1500 };
+      if (action === 'saveSettings') { Object.assign(settings, x.settings); return Object.assign({}, settings); }
+      if (action === 'saveDrafts') { drafts = x.drafts.map(d => Object.assign({}, d)); return { drafts }; }
+      if (action === 'send') {
+        return { results: x.emails.map(m => {
+          if (!settings.testMode) { const row = rows[m.row - 2]; if (row && row[0] === m.invoiceNo) { row[15] = ago(0); row[16] = (row[16] || 0) + 1; row[17] = 'Sent (' + m.tone + ')'; } }
+          return { row: m.row, invoiceNo: m.invoiceNo, ok: true, test: settings.testMode };
+        }), quotaLeft: 1500, testMode: settings.testMode };
+      }
+      throw new Error('Unknown action');
+    },
+  };
+})();
+
+// ====================================================================== start
+(async function start() {
+  S.conn = loadConn();
+  if (new URLSearchParams(location.search).has('demo')) { S.demo = true; showApp(); return loadAll(); }
+  if (!S.conn.url || !S.conn.key) return showSetup();
+  showApp();
+  await loadAll();
+})();
+</script>
+</body>
+</html>
